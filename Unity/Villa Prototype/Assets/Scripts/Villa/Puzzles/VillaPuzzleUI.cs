@@ -6,8 +6,9 @@ namespace FamiliarDread
     /// <summary>Einfache Lese- und PC-Oberfläche ohne Betriebssystemsimulation oder Dateibrowser.</summary>
     public class VillaPuzzleUI : MonoBehaviour
     {
-        enum Page { None, Document, Password, Inbox, Mail }
+        enum Page { None, Document, Password, Inbox, Mail, Telephone }
         public VillaPuzzleState story;
+        public TelephonePuzzle telephone;
 
         Page page;
         VillaPuzzleObject current;
@@ -50,6 +51,17 @@ namespace FamiliarDread
             focusPassword = true;
         }
 
+        public void OpenTelephone(VillaPuzzleObject source)
+        {
+            if (!telephone)
+            {
+                ShowToast("Das Telefon ist nicht verbunden.");
+                return;
+            }
+            Begin(source, Page.Telephone);
+            telephone.Open();
+        }
+
         public bool TryLogin(string input)
         {
             if (page != Page.Password)
@@ -80,6 +92,8 @@ namespace FamiliarDread
                 return;
             if (current && current.kind == VillaPuzzleObject.Kind.Computer)
                 current.SetComputerPowered(false);
+            if (page == Page.Telephone && telephone)
+                telephone.Close();
             current = null;
             page = Page.None;
             passwordInput = "";
@@ -223,6 +237,33 @@ namespace FamiliarDread
                     GUILayout.Label("Von: " + story.mailSender, body);
                     GUILayout.Space(12);
                     GUILayout.Label(story.mailBody, body);
+                }
+                else if (page == Page.Telephone && telephone)
+                {
+                    GUILayout.Label("Nummer aus Freddys E-Mail wählen", body);
+                    GUILayout.Label(telephone.Status, body);
+                    GUILayout.Space(8);
+                    GUILayout.Label(TelephonePuzzle.Format(telephone.Input), heading);
+                    GUILayout.Space(10);
+                    string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0", "OK" };
+                    for (int row = 0; row < 4; row++)
+                    {
+                        GUILayout.BeginHorizontal();
+                        for (int col = 0; col < 3; col++)
+                        {
+                            string key = keys[row * 3 + col];
+                            if (GUILayout.Button(key, button, GUILayout.Width(78)))
+                            {
+                                if (key == "←") telephone.Backspace();
+                                else if (key == "OK") telephone.Submit();
+                                else telephone.Append(key);
+                            }
+                        }
+                        GUILayout.EndHorizontal();
+                    }
+                    GUILayout.Space(8);
+                    if (GUILayout.Button("Anrufen (Enter)", button))
+                        telephone.Submit();
                 }
                 GUILayout.EndScrollView();
                 GUILayout.Space(12);

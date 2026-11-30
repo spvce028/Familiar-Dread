@@ -31,6 +31,9 @@ namespace FamiliarDread
             "Der Kassettenrekorder steht im dritten Schlafzimmer. Hör dir die Aufnahme an. " +
             "Vielleicht verstehst du dann, warum ich die Rückwand im Keller nie fertig gestrichen habe.\n\nPapa";
 
+        [Header("Telefon")]
+        public string phoneNumber = "0171 23817451";
+
         [Header("Kassette")]
         public AudioClip tapeAudio;
         [TextArea(5, 12)] public string tapeTranscript =
