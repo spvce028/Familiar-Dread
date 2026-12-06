@@ -44,10 +44,8 @@ namespace FamiliarDread
             {
                 if (!open) return false;
                 if (movement == MovementType.Slide)
-                    return Vector3.Distance(transform.localPosition, closedPosition + slideOffset) < 0.12f
-                        || Vector3.Distance(transform.localPosition, closedPosition) > 0.12f;
-                return Quaternion.Angle(transform.localRotation, closed * Quaternion.Euler(0, angle, 0)) < 35f
-                    || Quaternion.Angle(transform.localRotation, closed) > 25f;
+                    return Vector3.Distance(transform.localPosition, closedPosition) > 0.10f;
+                return Quaternion.Angle(transform.localRotation, closed) > 20f;
             }
         }
 

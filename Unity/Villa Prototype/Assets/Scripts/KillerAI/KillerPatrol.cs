@@ -193,7 +193,8 @@ public class KillerPatrol : MonoBehaviour
         VillaDoor door = DoorForLink(data);
         if (door != null)
             door.OpenForAI();
-        return door;
+        // Nur warten, wenn die Tür wirklich geöffnet wird.
+        return (door != null && door.IsOpen) ? door : null;
     }
 
     /// <summary>Fallback für Jagd/Patrouille: Tür im nächsten Wegabschnitt öffnen, bevor der Agent dagegenläuft.</summary>
@@ -226,7 +227,7 @@ public class KillerPatrol : MonoBehaviour
         if (owner != null)
         {
             VillaDoor linked = owner.GetComponent<VillaDoorNavLink>()?.door;
-            if (linked != null)
+            if (linked != null && linked.aiCanOpen && !linked.hideInteractionHint && linked.movement == VillaDoor.MovementType.Rotate)
                 return linked;
         }
 
@@ -236,7 +237,7 @@ public class KillerPatrol : MonoBehaviour
         VillaDoor bestDoor = null;
         foreach (var door in Object.FindObjectsByType<VillaDoor>(FindObjectsSortMode.None))
         {
-            if (!door || !door.aiCanOpen || door.IsOpen)
+            if (!door || !door.aiCanOpen || door.hideInteractionHint || door.movement != VillaDoor.MovementType.Rotate || door.IsOpen)
                 continue;
             float d = Vector3.Distance(door.transform.position, middle);
             if (d < best)
