@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using FamiliarDread;
 
 public class KillerPatrol : MonoBehaviour
 {
@@ -61,8 +62,13 @@ public class KillerPatrol : MonoBehaviour
         if (agent.isOnOffMeshLink)
         {
             OffMeshLinkData daten = agent.currentOffMeshLinkData;
-            Vector3 zielPos = daten.endPos + Vector3.up * agent.baseOffset;
+            VillaDoor linkDoor = TryOpenDoorForLink(daten);
 
+            // Tür erst weit genug öffnen lassen, damit der Agent nicht im Collider stecken bleibt.
+            if (linkDoor != null && !linkDoor.IsPassableForAgent)
+                return;
+
+            Vector3 zielPos = daten.endPos + Vector3.up * agent.baseOffset;
             transform.position = Vector3.MoveTowards(transform.position, zielPos, agent.speed * Time.deltaTime);
 
             if (Vector3.Distance(transform.position, zielPos) < 0.05f)
@@ -71,6 +77,8 @@ public class KillerPatrol : MonoBehaviour
             }
             return;
         }
+
+        TryOpenDoorAhead();
 
         PruefeSichtlinie();
 
@@ -178,6 +186,67 @@ public class KillerPatrol : MonoBehaviour
         }
         agent.SetDestination(wegpunkte[aktuellerPunkt].position);
         }
+
+    /// <summary>Öffnet eine Tür, wenn der aktuelle OffMeshLink durch sie führt (z. B. Exit_Link).</summary>
+    VillaDoor TryOpenDoorForLink(OffMeshLinkData data)
+    {
+        VillaDoor door = DoorForLink(data);
+        if (door != null)
+            door.OpenForAI();
+        return door;
+    }
+
+    /// <summary>Fallback für Jagd/Patrouille: Tür im nächsten Wegabschnitt öffnen, bevor der Agent dagegenläuft.</summary>
+    void TryOpenDoorAhead()
+    {
+        if (agent == null)
+            return;
+
+        Vector3 source = transform.position + Vector3.up * 1.0f;
+        Vector3 direction = agent.hasPath ? (agent.steeringTarget - transform.position) : agent.desiredVelocity;
+        if (direction.sqrMagnitude < 0.0001f)
+            direction = transform.forward;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.0001f)
+            return;
+
+        float distance = Mathf.Clamp(direction.magnitude + 0.35f, 0.9f, 1.6f);
+        if (Physics.Raycast(source, direction.normalized, out RaycastHit hit, distance, ~0, QueryTriggerInteraction.Ignore))
+        {
+            VillaDoor door = hit.collider.GetComponentInParent<VillaDoor>();
+            if (door != null)
+                door.OpenForAI();
+        }
+    }
+
+    static VillaDoor DoorForLink(OffMeshLinkData data)
+    {
+        // Unity 6 / AI Navigation: owner ist häufig der NavMeshLink.
+        var owner = data.owner as Component;
+        if (owner != null)
+        {
+            VillaDoor linked = owner.GetComponent<VillaDoorNavLink>()?.door;
+            if (linked != null)
+                return linked;
+        }
+
+        // Generierter Link (z. B. NavMeshSurface-Link): Tür per Nähe zum Link-Mittelpunkt finden.
+        Vector3 middle = (data.startPos + data.endPos) * 0.5f;
+        float best = float.MaxValue;
+        VillaDoor bestDoor = null;
+        foreach (var door in Object.FindObjectsByType<VillaDoor>(FindObjectsSortMode.None))
+        {
+            if (!door || !door.aiCanOpen || door.IsOpen)
+                continue;
+            float d = Vector3.Distance(door.transform.position, middle);
+            if (d < best)
+            {
+                best = d;
+                bestDoor = door;
+            }
+        }
+        return best <= 2.0f ? bestDoor : null;
+    }
 
     void OnDrawGizmosSelected()
     {

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FamiliarDread
 {
@@ -21,7 +22,12 @@ namespace FamiliarDread
         [Tooltip("Bezeichnung im E-Hinweis, beispielsweise Tür oder Schublade.")]
         public string interactionName = "Tür";
 
+        [Header("Killer-KI")]
+        [Tooltip("Darf der Killer diese Tür selbst öffnen (nur echte Türen, keine Schubladen/Geheimtüren)?")]
+        public bool aiCanOpen = true;
+
         Vector3 closedPosition;
+        NavMeshObstacle obstacle;
 
         // Geheimtüren verraten ihre Position nicht durch den E-Hinweis. Bedienung bleibt für den Prototyp möglich.
         public bool hideInteractionHint;
@@ -29,43 +35,64 @@ namespace FamiliarDread
         // Ausgangsdrehung beim Spielstart; die Tür muss dafür in ihrer geschlossenen Stellung stehen.
         Quaternion closed;
 
+        public bool IsOpen { get { return open; } }
+
+        /// <summary>True, sobald die Tür weit genug offen ist, damit ein Agent hindurchlaufen kann.</summary>
+        public bool IsPassableForAgent
+        {
+            get
+            {
+                if (!open) return false;
+                if (movement == MovementType.Slide)
+                    return Vector3.Distance(transform.localPosition, closedPosition + slideOffset) < 0.12f
+                        || Vector3.Distance(transform.localPosition, closedPosition) > 0.12f;
+                return Quaternion.Angle(transform.localRotation, closed * Quaternion.Euler(0, angle, 0)) < 35f
+                    || Quaternion.Angle(transform.localRotation, closed) > 25f;
+            }
+        }
+
         // Die geschlossene Stellung relativ zum übergeordneten Objekt merken.
         void Awake()
         {
             closed = transform.localRotation;
             closedPosition = transform.localPosition;
+            obstacle = GetComponent<NavMeshObstacle>();
+            if (!obstacle)
+                obstacle = GetComponentInChildren<NavMeshObstacle>(true);
+            SyncObstacle();
         }
 
         /// <summary>Wechselt den Zielzustand. Die eigentliche Drehung erfolgt anschließend in Update.</summary>
         public void Toggle(Vector3 playerPosition)
         {
+            SetOpen(!open);
+        }
 
-            /* --- Falls die Öffnung der Tür immer vom Spieler weg gehen soll ---
+        /// <summary>Öffnet die Tür idempotent (für die Killer-KI). Keine Wirkung bei aiCanOpen=false oder Schubladen.</summary>
+        public void OpenForAI()
+        {
+            if (!aiCanOpen || hideInteractionHint || movement != MovementType.Rotate)
+                return;
+            SetOpen(true);
+        }
 
-            // Nur beim Öffnen eine Richtung bestimmen.
-            if (!open)
-            {
-                // Geschlossene Türstellung in Weltkoordinaten.
-                Quaternion closedWorldRotation = transform.parent
-                    ? transform.parent.rotation * closed
-                    : closed;
-
-                Vector3 doorForward = closedWorldRotation * Vector3.forward;
-                Vector3 toPlayer = playerPosition - transform.position;
-
-                // Positiv oder negativ: Auf welcher Seite steht der Spieler?
-                float side = Vector3.Dot(doorForward, toPlayer);
-
-                // Winkelgröße behalten, Drehrichtung passend wählen.
-                angle = Mathf.Abs(angle) * (side >= 0 ? 1 : -1);
-            }
-
-            */
-
-            open = !open;
+        void SetOpen(bool value)
+        {
+            if (open == value)
+                return;
+            open = value;
             var audio = GetComponent<VillaInteractionAudio>();
             if (audio)
                 audio.Play(open);
+            SyncObstacle();
+        }
+
+        void SyncObstacle()
+        {
+            if (!obstacle)
+                return;
+            // Geschlossene Tür schneidet das NavMesh; beim Öffnen freigeben, damit der Agent planen/kreuzen kann.
+            obstacle.carving = !open;
         }
 
         // Mit 140 Grad pro Sekunde zur Zielstellung drehen, unabhängig von der Bildrate.
