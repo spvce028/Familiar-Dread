@@ -89,8 +89,11 @@ namespace FamiliarDread
         {
             if (!obstacle)
                 return;
-            // Geschlossene Tür schneidet das NavMesh; beim Öffnen freigeben, damit der Agent planen/kreuzen kann.
-            obstacle.carving = !open;
+            // Carving bleibt aktiv: geschlossen blockiert die Tür den Durchgang,
+            // geöffnet blockiert nur das weggeschwenkte Türblatt (Collider bewegt sich mit).
+            // So läuft der Agent nicht in das offene Türblatt hinein.
+            obstacle.carving = true;
+            obstacle.carveOnlyStationary = false;
         }
 
         // Mit 140 Grad pro Sekunde zur Zielstellung drehen, unabhängig von der Bildrate.
