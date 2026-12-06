@@ -10356,7 +10356,7 @@ MonoBehaviour:
   - {fileID: 630653696}
   - {fileID: 1058717167}
   rennTempoKind: 5
-  fadeDauer: 0.8
+  fadeDauer: 0.4
   zimmerGedanke: Das ist nicht meine Mama... was soll ich nur tun?
 --- !u!1 &102078519
 GameObject:
@@ -60169,10 +60169,10 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 4
+  m_Intensity: 4.6
   m_Range: 18
-  m_SpotAngle: 65
-  m_InnerSpotAngle: 21.80208
+  m_SpotAngle: 87.207985
+  m_InnerSpotAngle: 32.124313
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 2
@@ -135814,6 +135814,7 @@ GameObject:
   - component: {fileID: 1330519860}
   - component: {fileID: 1330519861}
   - component: {fileID: 1330519862}
+  - component: {fileID: 1330519863}
   m_Layer: 0
   m_Name: Raetsel_2OG
   m_TagString: Untagged
@@ -135882,6 +135883,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleUI
   story: {fileID: 1330519861}
   telephone: {fileID: 920000000000105}
+  hintFont: {fileID: 12800000, guid: 20a0051ae3ec3474294b97a5bc0e35ce, type: 3}
+  sharpText: {fileID: 1330519863}
+--- !u!114 &1330519863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1330519859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aad10652b3fea5248b4a9fe5788483a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaSharpText
+  font: {fileID: 11400000, guid: ea784a6ca97e8034d9097cafe3f495c1, type: 2}
 --- !u!1 &1330558443
 GameObject:
   m_ObjectHideFlags: 0
@@ -170422,6 +170438,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaExplorer
   view: {fileID: 1346044202}
+  hintFont: {fileID: 12800000, guid: 20a0051ae3ec3474294b97a5bc0e35ce, type: 3}
+  sharpText: {fileID: 1330519863}
   climbSpeed: 1.5
   jumpHeight: 0.5
   puzzleUI: {fileID: 1330519862}

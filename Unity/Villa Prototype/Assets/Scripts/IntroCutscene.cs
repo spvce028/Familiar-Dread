@@ -106,7 +106,7 @@ public class IntroCutscene : MonoBehaviour
 
         if (story != null && story.ui != null)
         {
-            story.ui.ShowToast("Mama...?   [Leertaste: Überspringen]");
+            story.ui.ShowToast("Mama...?   [ Leertaste: Überspringen ]");
         }
 
         // Kamera auf den Killer richten
