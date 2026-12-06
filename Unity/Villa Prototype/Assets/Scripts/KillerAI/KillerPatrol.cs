@@ -34,6 +34,9 @@ public class KillerPatrol : MonoBehaviour
     private int aktuellerPunkt = 0;
     private float warteTimer = 0f;
     private float verlustTimer = 0f;
+    private float stuckTimer = 0f;
+    private Vector3 lastStuckCheckPos;
+    private float nextStuckCheckTime;
 
     void Start()
     {
@@ -79,6 +82,7 @@ public class KillerPatrol : MonoBehaviour
         }
 
         TryOpenDoorAhead();
+        HandleStuckDoors();
 
         PruefeSichtlinie();
 
@@ -185,7 +189,67 @@ public class KillerPatrol : MonoBehaviour
             aktuellerPunkt = naechster;
         }
         agent.SetDestination(wegpunkte[aktuellerPunkt].position);
+        stuckTimer = 0f;
+        lastStuckCheckPos = transform.position;
         }
+
+    /// <summary>Erkennt blockierte Bewegung (z. B. eingesperrt im Raum) und öffnet erreichbare Türen in der Nähe.</summary>
+    void HandleStuckDoors()
+    {
+        if (agent == null || agent.pathPending || agent.isOnOffMeshLink)
+            return;
+
+        bool wantsToMove = agent.hasPath && agent.remainingDistance > Mathf.Max(agent.stoppingDistance, 0.25f);
+        if (!wantsToMove)
+        {
+            stuckTimer = 0f;
+            lastStuckCheckPos = transform.position;
+            return;
+        }
+
+        if (Time.time < nextStuckCheckTime)
+            return;
+        nextStuckCheckTime = Time.time + 0.2f;
+
+        float moved = Vector3.Distance(transform.position, lastStuckCheckPos);
+        bool blockedPath = agent.pathStatus != NavMeshPathStatus.PathComplete;
+        bool barelyMoving = moved < 0.05f && agent.desiredVelocity.sqrMagnitude > 0.01f;
+
+        if (blockedPath || barelyMoving)
+            stuckTimer += 0.2f;
+        else
+            stuckTimer = 0f;
+
+        lastStuckCheckPos = transform.position;
+        if (stuckTimer < 0.6f)
+            return;
+
+        stuckTimer = 0f;
+        OpenNearbyDoors();
+
+        // Pfad neu berechnen, falls eine gerade geschlossene Tür den Weg blockiert hat.
+        if (verfolgtSpieler || istAggressiv)
+        {
+            if (spieler != null)
+                agent.SetDestination(spieler.position);
+        }
+        else if (wegpunkte.Length > 0)
+        {
+            agent.SetDestination(wegpunkte[aktuellerPunkt].position);
+        }
+    }
+
+    void OpenNearbyDoors()
+    {
+        Vector3 center = transform.position + Vector3.up * 1.0f;
+        Collider[] hits = Physics.OverlapSphere(center, 2.0f, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            VillaDoor door = hits[i].GetComponentInParent<VillaDoor>();
+            if (door != null)
+                door.OpenForAI();
+        }
+    }
 
     /// <summary>Öffnet eine Tür, wenn der aktuelle OffMeshLink durch sie führt (z. B. Exit_Link).</summary>
     VillaDoor TryOpenDoorForLink(OffMeshLinkData data)
