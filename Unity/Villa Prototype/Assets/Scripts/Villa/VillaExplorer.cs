@@ -12,6 +12,10 @@ namespace FamiliarDread
     {
         // Im Inspector die Spielerkamera zuweisen. climbSpeed ist die Klettergeschwindigkeit in Metern pro Sekunde.
         public Camera view;
+
+        [Tooltip("Schrift für Interaktionshinweise und kurze Meldungen.")]
+        public Font hintFont;
+        public VillaSharpText sharpText;
         public float climbSpeed = 1.5f;
 
         [Header("Springen")]
@@ -496,7 +500,8 @@ namespace FamiliarDread
             if (puzzleUI && puzzleUI.IsOpen)
                 return;
 
-            GUI.color = new Color(1, 1, 1, .8f);
+            GUI.color = Color.white;
+            if (sharpText) sharpText.BeginGUI();
             GUI.Label(new Rect(Screen.width / 2 - 4, Screen.height / 2 - 10, 15, 25), "+");
             string hint = null;
             VillaDoor door;
@@ -526,12 +531,22 @@ namespace FamiliarDread
 
             var centeredStyle = new GUIStyle(GUI.skin.label);
             centeredStyle.alignment = TextAnchor.MiddleCenter;
+            centeredStyle.font = hintFont;
+            centeredStyle.fontSize = 30;
+            float hintWidth = Mathf.Min(900, Screen.width - 48);
 
             if (hint != null)
-                GUI.Label(new Rect(Screen.width / 2 - 250, Screen.height - 80, 500, 25), hint, centeredStyle);
+                {
+                Rect rect = new Rect((Screen.width - hintWidth) / 2, Screen.height - 110, hintWidth, 50);
+                if (sharpText) sharpText.Draw("interaction", rect, hint, centeredStyle);
+                else GUI.Label(rect, hint, centeredStyle);
+            }
             if (activeLadder)
-                GUI.Label(new Rect(Screen.width / 2 - 300, Screen.height - 50,
-                    600, 25), "Leiter: W hoch · S runter", centeredStyle);
+                {
+                Rect rect = new Rect((Screen.width - hintWidth) / 2, Screen.height - 60, hintWidth, 48);
+                if (sharpText) sharpText.Draw("ladder", rect, "Leiter: W hoch · S runter", centeredStyle);
+                else GUI.Label(rect, "Leiter: W hoch · S runter", centeredStyle);
+            }
         }
     }
 }

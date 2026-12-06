@@ -10,6 +10,10 @@ namespace FamiliarDread
         public VillaPuzzleState story;
         public TelephonePuzzle telephone;
 
+        [Header("Schrift für Hinweise und Notizen")]
+        public Font hintFont;
+        public VillaSharpText sharpText;
+
         Page page;
         VillaPuzzleObject current;
         VillaCassettePlayer transcriptSource;
@@ -20,7 +24,8 @@ namespace FamiliarDread
         int closedFrame = -1;
         CursorLockMode previousLock;
         bool previousVisible;
-        GUIStyle heading, body, button, errorStyle, toastStyle;
+        GUIStyle heading, body, button, errorStyle, toastStyle, noteHeading, noteBody;
+        Font styledHintFont;
 
         public bool IsOpen { get { return page != Page.None; } }
         // Verhindert, dass dasselbe Escape im Spieler-Update die Maus sofort wieder freigibt.
@@ -106,7 +111,7 @@ namespace FamiliarDread
         public void ShowToast(string text)
         {
             toast = text;
-            toastUntil = Time.unscaledTime + 4;
+            toastUntil = Time.unscaledTime + 7;
         }
 
         public void ShowTranscript(VillaCassettePlayer source) { transcriptSource = source; }
@@ -121,17 +126,22 @@ namespace FamiliarDread
 
         void EnsureStyles()
         {
+            // Die SDF-Ausgabe verwendet ihre eigene hochauflösende Schrifttextur.
             // Native GUIStyles können nach einem Editor-Reload ungültig sein.
-            if (heading != null && heading.fontSize == 23 && body != null && body.fontSize == 17
-                && toastStyle != null && toastStyle.fontSize == 17)
+            if (heading != null && heading.fontSize == 36 && body != null && body.fontSize == 26
+                && toastStyle != null && noteBody != null && noteBody.fontSize == 34
+                && styledHintFont == hintFont)
                 return;
-            heading = new GUIStyle(GUI.skin.label) { fontSize = 23, fontStyle = FontStyle.Bold, wordWrap = true };
+            heading = new GUIStyle(GUI.skin.label) { fontSize = 36, fontStyle = FontStyle.Bold, wordWrap = true };
             heading.normal.textColor = Color.white;
-            body = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true, richText = false };
+            body = new GUIStyle(GUI.skin.label) { fontSize = 26, wordWrap = true, richText = false };
             body.normal.textColor = new Color(.88f, .89f, .85f);
             // Nur die Meldungsleiste zentrieren; Dokumente und Transkript behalten ihre Ausrichtung.
-            toastStyle = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter };
-            button = new GUIStyle(GUI.skin.button) { fontSize = 17, fixedHeight = 38 };
+            toastStyle = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, font = hintFont, fontSize = 34 };
+            noteHeading = new GUIStyle(heading) { font = hintFont, fontSize = 44, fontStyle = FontStyle.Normal };
+            noteBody = new GUIStyle(body) { font = hintFont, fontSize = 34 };
+            styledHintFont = hintFont;
+            button = new GUIStyle(GUI.skin.button) { fontSize = 26, fixedHeight = 52 };
             button.normal.textColor = Color.white;
             button.hover.textColor = Color.white;
             button.active.textColor = Color.white;
@@ -141,6 +151,11 @@ namespace FamiliarDread
 
         void DrawPanel(Rect rect, Color color)
         {
+            if (sharpText)
+            {
+                sharpText.DrawPanel("panel:" + rect.x + ":" + rect.y, rect, color);
+                return;
+            }
             GUI.color = color;
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
@@ -149,6 +164,7 @@ namespace FamiliarDread
         void OnGUI()
         {
             EnsureStyles();
+            if (sharpText) sharpText.BeginGUI();
             Color oldColor = GUI.color;
             try
             {
@@ -169,21 +185,28 @@ namespace FamiliarDread
                     }
                     if (Time.unscaledTime < toastUntil)
                     {
-                        Rect area = new Rect(24, Screen.height - 155, Screen.width - 48, 65);
+                        float toastHeight = Mathf.Max(85, toastStyle.CalcHeight(new GUIContent(toast), Screen.width - 80) + 24);
+                        // Unten Platz für die beiden Hinweise zur Luke und Leiter sowie zusätzlichen Abstand lassen.
+                        Rect area = new Rect(24, Screen.height - 120 - toastHeight, Screen.width - 48, toastHeight);
                         DrawPanel(area, new Color(.035f, .045f, .045f, .93f));
-                        GUI.Label(new Rect(area.x + 16, area.y + 10, area.width - 32, area.height - 20), toast, toastStyle);
+                        Rect toastRect = new Rect(area.x + 16, area.y + 10, area.width - 32, area.height - 20);
+                        if (sharpText) sharpText.Draw("toast", toastRect, toast, toastStyle);
+                        else GUI.Label(toastRect, toast, toastStyle);
                     }
                     return;
                 }
 
                 DrawPanel(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, .65f));
-                float width = Mathf.Min(720, Screen.width - 32);
-                float height = Mathf.Min(560, Screen.height - 32);
+                float width = Mathf.Min(850, Screen.width - 32);
+                float height = Mathf.Min(650, Screen.height - 32);
                 Rect panel = new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height);
                 DrawPanel(panel, new Color(.055f, .07f, .075f, .99f));
                 GUILayout.BeginArea(new Rect(panel.x + 24, panel.y + 20, panel.width - 48, panel.height - 40));
                 bool pc = current && current.kind == VillaPuzzleObject.Kind.Computer;
-                GUILayout.Label(pc ? "FAMILIEN-PC" : current ? current.title : "Hinweis", heading);
+                if (page == Page.Document && sharpText)
+                    SharpDocumentLabel(current ? current.title : "Hinweis", noteHeading, "note-title", null);
+                else
+                    GUILayout.Label(pc ? "FAMILIEN-PC" : current ? current.title : "Hinweis", heading);
                 GUILayout.Space(12);
                 scroll = GUILayout.BeginScrollView(scroll);
 
@@ -194,10 +217,10 @@ namespace FamiliarDread
                         if (story.photo)
                             GUILayout.Label(story.photo, GUILayout.Width(Mathf.Min(440, width - 70)), GUILayout.Height(Mathf.Min(240, height * .43f)));
                         GUILayout.Space(12);
-                        GUILayout.Label(story.photoCaption, body);
+                        SharpDocumentLabel(story.photoCaption, noteBody, "note-body", new Rect(panel.x + 24, panel.y + 80, panel.width - 48, panel.height - 180));
                     }
                     else
-                        GUILayout.Label(current.DocumentText, body);
+                        SharpDocumentLabel(current.DocumentText, noteBody, "note-body", new Rect(panel.x + 24, panel.y + 80, panel.width - 48, panel.height - 180));
                 }
                 else if (page == Page.Password)
                 {
@@ -205,7 +228,8 @@ namespace FamiliarDread
                     GUILayout.Space(16);
                     GUILayout.Label("Passwort", body);
                     GUI.SetNextControlName("PuzzlePassword");
-                    passwordInput = GUILayout.PasswordField(passwordInput, '*', 64, GUILayout.Height(34));
+                    passwordInput = GUILayout.PasswordField(passwordInput, '*', 64,
+                        new GUIStyle(GUI.skin.textField) { fontSize = 26 }, GUILayout.Height(48));
                     GUILayout.Label(story.passwordFormat, body);
                     GUILayout.Space(12);
                     if (GUILayout.Button("Anmelden", button))
@@ -275,5 +299,16 @@ namespace FamiliarDread
             }
             finally { GUI.color = oldColor; }
         }
-    }
+    
+
+        void SharpDocumentLabel(string text, GUIStyle style, string key, Rect? clip)
+        {
+            if (!sharpText) { GUILayout.Label(text, style); return; }
+            Color saved = GUI.color;
+            GUI.color = Color.clear;
+            GUILayout.Label(text, style);
+            GUI.color = saved;
+            sharpText.Draw(key, GUILayoutUtility.GetLastRect(), text, style, clip);
+        }
+}
 }
