@@ -538,13 +538,13 @@ namespace FamiliarDread
             if (hint != null)
                 {
                 Rect rect = new Rect((Screen.width - hintWidth) / 2, Screen.height - 110, hintWidth, 50);
-                if (sharpText) sharpText.Draw("interaction", rect, hint, centeredStyle);
+                if (sharpText && sharpText.IsReady) sharpText.Draw("interaction", rect, hint, centeredStyle);
                 else GUI.Label(rect, hint, centeredStyle);
             }
             if (activeLadder)
                 {
                 Rect rect = new Rect((Screen.width - hintWidth) / 2, Screen.height - 60, hintWidth, 48);
-                if (sharpText) sharpText.Draw("ladder", rect, "Leiter: W hoch · S runter", centeredStyle);
+                if (sharpText && sharpText.IsReady) sharpText.Draw("ladder", rect, "Leiter: W hoch · S runter", centeredStyle);
                 else GUI.Label(rect, "Leiter: W hoch · S runter", centeredStyle);
             }
         }

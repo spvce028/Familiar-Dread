@@ -151,7 +151,7 @@ namespace FamiliarDread
 
         void DrawPanel(Rect rect, Color color)
         {
-            if (sharpText)
+            if (sharpText && sharpText.IsReady)
             {
                 sharpText.DrawPanel("panel:" + rect.x + ":" + rect.y, rect, color);
                 return;
@@ -190,7 +190,7 @@ namespace FamiliarDread
                         Rect area = new Rect(24, Screen.height - 120 - toastHeight, Screen.width - 48, toastHeight);
                         DrawPanel(area, new Color(.035f, .045f, .045f, .93f));
                         Rect toastRect = new Rect(area.x + 16, area.y + 10, area.width - 32, area.height - 20);
-                        if (sharpText) sharpText.Draw("toast", toastRect, toast, toastStyle);
+                        if (sharpText && sharpText.IsReady) sharpText.Draw("toast", toastRect, toast, toastStyle);
                         else GUI.Label(toastRect, toast, toastStyle);
                     }
                     return;
@@ -203,7 +203,7 @@ namespace FamiliarDread
                 DrawPanel(panel, new Color(.055f, .07f, .075f, .99f));
                 GUILayout.BeginArea(new Rect(panel.x + 24, panel.y + 20, panel.width - 48, panel.height - 40));
                 bool pc = current && current.kind == VillaPuzzleObject.Kind.Computer;
-                if (page == Page.Document && sharpText)
+                if (page == Page.Document && sharpText && sharpText.IsReady)
                     SharpDocumentLabel(current ? current.title : "Hinweis", noteHeading, "note-title", null);
                 else
                     GUILayout.Label(pc ? "FAMILIEN-PC" : current ? current.title : "Hinweis", heading);
@@ -303,7 +303,7 @@ namespace FamiliarDread
 
         void SharpDocumentLabel(string text, GUIStyle style, string key, Rect? clip)
         {
-            if (!sharpText) { GUILayout.Label(text, style); return; }
+            if (!sharpText || !sharpText.IsReady) { GUILayout.Label(text, style); return; }
             Color saved = GUI.color;
             GUI.color = Color.clear;
             GUILayout.Label(text, style);

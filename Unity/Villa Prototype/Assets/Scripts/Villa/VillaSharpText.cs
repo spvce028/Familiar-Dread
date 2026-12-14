@@ -9,6 +9,12 @@ namespace FamiliarDread
     public class VillaSharpText : MonoBehaviour
     {
         public TMP_FontAsset font;
+
+        // Bei einem fehlenden oder beschädigten Asset auf lesbare OnGUI-Texte zurückfallen.
+        public bool IsReady
+        {
+            get { return font && font.material && font.atlasTexture && font.characterTable != null && font.characterTable.Count > 0; }
+        }
         Canvas canvas;
         Vector2 guiOrigin;
         readonly Dictionary<string, Slot> slots = new Dictionary<string, Slot>();
