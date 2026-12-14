@@ -8,6 +8,7 @@ namespace FamiliarDread
     public class VillaPuzzleState : MonoBehaviour
     {
         public VillaPuzzleUI ui;
+        public VillaInventory inventory;
 
         [Header("Passwort und Hinweis")]
         public string password = "Rügen2012";
@@ -88,6 +89,7 @@ namespace FamiliarDread
             if (TapeCollected)
                 return false;
             TapeCollected = true;
+            if (inventory) inventory.AddItem("cassette");
             return true;
         }
 

@@ -27,6 +27,7 @@ namespace FamiliarDread
 
         [Header("Rätsel-Oberfläche")]
         public VillaPuzzleUI puzzleUI;
+        public VillaInventory inventory;
 
         [Header("Interaktions-Highlight")]
         public bool highlightInteractions = true;
@@ -86,6 +87,7 @@ namespace FamiliarDread
             if (HasFlashlight)
                 return false;
             HasFlashlight = true;
+            if (inventory) inventory.AddItem("flashlight");
             return true;
         }
 
@@ -105,6 +107,8 @@ namespace FamiliarDread
         // Eingaben des neuen Unity Input Systems lesen. Bei freigegebener Maus pausiert diese Steuerung.
         void Update()
         {
+            if (inventory && inventory.BlocksPlayerInput)
+                return;
             if (puzzleUI && puzzleUI.BlocksPlayerInput)
                 return;
 
@@ -446,6 +450,8 @@ namespace FamiliarDread
         /// <summary>Bedient das anvisierte Ziel. Liefert false, wenn kein Ziel gefunden oder die Luke blockiert wird.</summary>
         public bool Interact()
         {
+            if (inventory && inventory.BlocksPlayerInput)
+                return false;
             if (puzzleUI && puzzleUI.IsOpen)
                 return false;
 
@@ -497,6 +503,8 @@ namespace FamiliarDread
         // Einfache Prototyp-Anzeige: Steuerung, Fadenkreuz und Hinweise passend zum anvisierten Objekt.
         void OnGUI()
         {
+            if (inventory && inventory.IsOpen)
+                return;
             if (puzzleUI && puzzleUI.IsOpen)
                 return;
 

@@ -13,6 +13,7 @@ namespace FamiliarDread
         [Header("Schrift für Hinweise und Notizen")]
         public Font hintFont;
         public VillaSharpText sharpText;
+        public VillaInventory inventory;
 
         Page page;
         VillaPuzzleObject current;
@@ -163,6 +164,8 @@ namespace FamiliarDread
 
         void OnGUI()
         {
+            if (inventory && inventory.IsOpen)
+                return;
             EnsureStyles();
             if (sharpText) sharpText.BeginGUI();
             Color oldColor = GUI.color;
