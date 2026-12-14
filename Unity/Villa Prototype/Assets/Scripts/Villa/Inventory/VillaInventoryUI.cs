@@ -22,6 +22,16 @@ namespace FamiliarDread
 
         public void SetOpen(bool open)
         {
+            // Eine angeklickte Schaltfläche darf beim erneuten Öffnen nicht ausgewählt bleiben.
+            // Unity priorisiert den Auswahlzustand sonst vor dem Hover-Zustand.
+            var eventSystem = UnityEngine.EventSystems.EventSystem.current;
+            if (eventSystem && panelRoot)
+            {
+                var selected = eventSystem.currentSelectedGameObject;
+                if (selected && selected.transform.IsChildOf(panelRoot.transform))
+                    eventSystem.SetSelectedGameObject(null);
+            }
+
             if (panelRoot) panelRoot.SetActive(open);
             if (open) Refresh();
         }

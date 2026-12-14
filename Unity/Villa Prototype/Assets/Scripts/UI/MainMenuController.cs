@@ -48,9 +48,9 @@ namespace FamiliarDread
 
         void Start()
         {
-            // Der Spielstart lässt sich dadurch auch mit Tastatur oder Controller auswählen.
-            if (EventSystem.current && newGameButton)
-                EventSystem.current.SetSelectedGameObject(newGameButton.gameObject);
+            // Keine Vorauswahl: Der Hover-Zustand wird erst unter dem Mauszeiger sichtbar.
+            if (EventSystem.current)
+                EventSystem.current.SetSelectedGameObject(null);
         }
 
         /// <summary>Lädt die Spielszene frisch; vorhandene Rätselzustände starten damit neu.</summary>

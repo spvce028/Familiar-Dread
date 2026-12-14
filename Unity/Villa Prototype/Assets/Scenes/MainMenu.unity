@@ -1226,7 +1226,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
-  m_FirstSelected: {fileID: 1747770975}
+  m_FirstSelected: {fileID: 0}
   m_sendNavigationEvents: 1
   m_DragThreshold: 10
 --- !u!4 &949640484
@@ -2233,9 +2233,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0.065, g: 0.06, b: 0.06, a: 1}
-    m_HighlightedColor: {r: 0.2, g: 0.105, b: 0.09, a: 1}
+    m_HighlightedColor: {r: 0.27, g: 0.15, b: 0.12, a: 1}
     m_PressedColor: {r: 0.27, g: 0.1, b: 0.085, a: 1}
-    m_SelectedColor: {r: 0.15, g: 0.085, b: 0.075, a: 1}
+    m_SelectedColor: {r: 0.27, g: 0.15, b: 0.12, a: 1}
     m_DisabledColor: {r: 0.025, g: 0.025, b: 0.025, a: 1}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.12
