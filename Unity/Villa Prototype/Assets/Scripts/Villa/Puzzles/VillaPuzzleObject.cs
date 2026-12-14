@@ -5,9 +5,10 @@ namespace FamiliarDread
     /// <summary>Ein Blickziel der Rätselkette. Reichweite, E-Eingabe und Highlight übernimmt VillaExplorer.</summary>
     public class VillaPuzzleObject : MonoBehaviour
     {
-        public enum Kind { Note, Photo, Computer, Crate, Tape, Flashlight, Telephone }
+        public enum Kind { Note, Photo, Computer, Crate, Tape, Flashlight, Telephone, Key }
         public Kind kind;
         public VillaPuzzleState story;
+        public KeyItem keyItem;
         public string title;
 
         [Tooltip("Spielfigur, die diese Taschenlampe beim Aufnehmen erhält.")]
@@ -44,6 +45,7 @@ namespace FamiliarDread
             {
                 switch (kind)
                 {
+                    case Kind.Key: return "E · Haustürschlüssel aufnehmen";
                     case Kind.Note: return "E · Notiz lesen";
                     case Kind.Photo: return "E · Familienfoto ansehen";
                     case Kind.Flashlight: return "E · Taschenlampe aufnehmen";
@@ -79,6 +81,8 @@ namespace FamiliarDread
                 return false;
             switch (kind)
             {
+                case Kind.Key:
+                    return keyItem && keyItem.TryPickup();
                 case Kind.Note:
                     if (string.IsNullOrWhiteSpace(noteTextOverride))
                         story.MarkNoteRead();

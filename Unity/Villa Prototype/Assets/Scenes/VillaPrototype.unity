@@ -36674,6 +36674,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 4
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: Papas Kassette
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -41726,6 +41727,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 3
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: Winterkleidung
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -49404,6 +49406,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 5
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: Taschenlampe
   flashlightOwner: {fileID: 1715361935}
   highlightStrength: 0.8
@@ -51533,6 +51536,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 3
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: "Umzugskiste \xB7 2016"
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -85350,6 +85354,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 0
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: Eine Notiz auf dem Schreibtisch
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -90826,6 +90831,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 2
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: "Computer im B\xFCro"
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -112017,6 +112023,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 3
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: Spielzeug
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -122523,6 +122530,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 1
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: Familienfoto
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -133958,6 +133966,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 2
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: "Computer im B\xFCro"
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -155732,6 +155741,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1551309004}
   - component: {fileID: 1551309005}
+  - component: {fileID: 1551309006}
   m_Layer: 0
   m_Name: Haustuerschluessel
   m_TagString: Untagged
@@ -155747,9 +155757,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1551309003}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.264, y: 3.99, z: -1.65388}
-  m_LocalScale: {x: 0.02, y: 0.01, z: 0.14}
+  m_LocalRotation: {x: -0, y: 0.33632967, z: -0, w: 0.9417444}
+  m_LocalPosition: {x: 7.4647, y: 3.7767, z: -18.077}
+  m_LocalScale: {x: 0.050052, y: 0.025026, z: 0.350364}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 783306905}
@@ -155757,7 +155767,7 @@ Transform:
   - {fileID: 204194549}
   - {fileID: 744350111}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 39.307, z: 0}
 --- !u!114 &1551309005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -155776,6 +155786,29 @@ MonoBehaviour:
   schluesselAnHuefte: {fileID: 1272438976}
   aufhebeReichweite: 2.5
   taschendiebstahlReichweite: 2.2
+--- !u!114 &1551309006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1551309003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a61b365b3ba3448b01a6dba52c99ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
+  kind: 7
+  story: {fileID: 1330519861}
+  keyItem: {fileID: 1551309005}
+  title: "Haust\xFCrschl\xFCssel"
+  flashlightOwner: {fileID: 0}
+  highlightStrength: 0.5
+  noteTextOverride: 
+  emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
+  lid: {fileID: 0}
+  tapeObject: {fileID: 0}
+  computerScreen: {fileID: 0}
 --- !u!1 &1551886306
 GameObject:
   m_ObjectHideFlags: 0
@@ -161554,6 +161587,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 0
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: Notiz von Freddy
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.85
@@ -211790,6 +211824,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 2
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: "Computer im B\xFCro"
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
@@ -217152,6 +217187,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaPuzzleObject
   kind: 6
   story: {fileID: 1330519861}
+  keyItem: {fileID: 0}
   title: Telefon
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
