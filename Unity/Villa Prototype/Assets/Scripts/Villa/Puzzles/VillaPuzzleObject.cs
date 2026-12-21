@@ -5,13 +5,13 @@ namespace FamiliarDread
     /// <summary>Ein Blickziel der Rätselkette. Reichweite, E-Eingabe und Highlight übernimmt VillaExplorer.</summary>
     public class VillaPuzzleObject : MonoBehaviour
     {
-        public enum Kind { Note, Photo, Computer, Crate, Tape, Flashlight, Telephone, Key }
+        public enum Kind { Note, Photo, Computer, Crate, Tape, Flashlight, Telephone, Key, UVUpgrade, UVFilter }
         public Kind kind;
         public VillaPuzzleState story;
         public KeyItem keyItem;
         public string title;
 
-        [Tooltip("Spielfigur, die diese Taschenlampe beim Aufnehmen erhält.")]
+        [Tooltip("Spielfigur, die diesen Gegenstand beim Aufnehmen erhält.")]
         public VillaExplorer flashlightOwner;
 
         [Tooltip("Stärke der vorhandenen Highlightfarbe beim Anvisieren.")]
@@ -49,6 +49,8 @@ namespace FamiliarDread
                     case Kind.Note: return "E · Notiz lesen";
                     case Kind.Photo: return "E · Familienfoto ansehen";
                     case Kind.Flashlight: return "E · Taschenlampe aufnehmen";
+                    case Kind.UVUpgrade: return "E · UV-Upgrade durchführen";
+                    case Kind.UVFilter: return "E · UV-Filter aufnehmen";
                     case Kind.Computer: return "E · Computer einschalten";
                     case Kind.Crate: return crateOpen ? "E · Kiste schließen" : "E · Kiste öffnen";
                     case Kind.Telephone: return "E · Telefon benutzen";
@@ -109,6 +111,17 @@ namespace FamiliarDread
                     if (!flashlightOwner || !flashlightOwner.CollectFlashlight())
                         return false;
                     story.ui.ShowToast("Taschenlampe aufgenommen, zum benutzen F drücken");
+                    gameObject.SetActive(false);
+                    return true;
+                case Kind.UVUpgrade:
+                    if (!flashlightOwner || !flashlightOwner.PerformUVUpgrade())
+                        return false;
+                    gameObject.SetActive(false);
+                    return true;
+                case Kind.UVFilter:
+                    if (!flashlightOwner || !flashlightOwner.CollectUVFilter())
+                        return false;
+                    story.ui.ShowToast("UV-Filter aufgenommen, im Werkraum einbauen");
                     gameObject.SetActive(false);
                     return true;
                 case Kind.Tape:

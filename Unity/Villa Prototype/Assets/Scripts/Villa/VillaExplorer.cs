@@ -25,6 +25,29 @@ namespace FamiliarDread
         /// <summary>Wird erst durch das Aufnehmen der Taschenlampe freigeschaltet; kein dauerhafter Spielstand.</summary>
         public bool HasFlashlight { get; private set; }
 
+        /// <summary>Wird erst durch das Durchführen des UV-Upgrades im Werkraum freigeschaltet.</summary>
+        [Tooltip("Wird im Erdgeschoss-Werkraum durch das UV-Upgrade auf true gesetzt.")]
+        public bool uvUnlocked;
+
+        [Header("Taschenlampe")]
+        [Tooltip("Normale Lichtfarbe der Taschenlampe.")]
+        public Color normalLightColor = Color.white;
+        [Tooltip("Leicht blaues UV-Licht für spätere geheime Spuren.")]
+        public Color uvLightColor = new Color(.35f, .45f, 1f, 1f);
+
+        Light flashlightLight;
+        bool uvMode;
+
+        /// <summary>True, wenn die Taschenlampe eingeschaltet ist und aktuell UV-Licht abstrahlt.</summary>
+        public bool IsUVLightOn { get { return uvMode && flashlightLight && flashlightLight.enabled; } }
+
+        /// <summary>Freischaltstatus des UV-Lichts nach dem Werkraum-Upgrade.</summary>
+        public bool unlocked { get { return uvUnlocked; } }
+        public bool UVFlashlightUnlocked { get { return unlocked; } }
+
+        /// <summary>Der UV-Filter liegt von Anfang an im Inventar; das Freischalten erfolgt erst im Werkraum.</summary>
+        public bool HasUVUpgrade { get { return inventory && inventory.Contains("uv_upgrade"); } }
+
         [Header("Rätsel-Oberfläche")]
         public VillaPuzzleUI puzzleUI;
         public VillaInventory inventory;
@@ -74,9 +97,14 @@ namespace FamiliarDread
         {
             body = GetComponent<CharacterController>();
             HasFlashlight = false;
-            var flashlight = view ? view.GetComponentInChildren<Light>(true) : null;
-            if (flashlight)
-                flashlight.enabled = false;
+            uvUnlocked = false;
+            uvMode = false;
+            flashlightLight = view ? view.GetComponentInChildren<Light>(true) : null;
+            if (flashlightLight)
+            {
+                flashlightLight.enabled = false;
+                flashlightLight.color = normalLightColor;
+            }
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
@@ -87,7 +115,28 @@ namespace FamiliarDread
             if (HasFlashlight)
                 return false;
             HasFlashlight = true;
-            if (inventory) inventory.AddItem("flashlight");
+            if (inventory)
+                inventory.AddItem("flashlight");
+            return true;
+        }
+
+        /// <summary>Nimmt den blauen Würfel aus der Garage auf und legt ihn ins Inventar.</summary>
+        public bool CollectUVFilter()
+        {
+            if (!inventory)
+                return false;
+            inventory.AddItem("uv_upgrade");
+            return inventory.Contains("uv_upgrade");
+        }
+
+        /// <summary>Führt das UV-Upgrade an der Werkbank aus. Der Filter muss dafür im Inventar liegen.</summary>
+        public bool PerformUVUpgrade()
+        {
+            if (!HasUVUpgrade || uvUnlocked)
+                return false;
+            uvUnlocked = true;
+            if (puzzleUI)
+                puzzleUI.ShowToast("UV-Upgrade durchgeführt, mit V die Lichtfarbe wechseln");
             return true;
         }
 
@@ -96,10 +145,28 @@ namespace FamiliarDread
         {
             if (!HasFlashlight || !view)
                 return false;
-            var flashlight = view.GetComponentInChildren<Light>(true);
-            if (!flashlight)
+            if (!flashlightLight)
+                flashlightLight = view.GetComponentInChildren<Light>(true);
+            if (!flashlightLight)
                 return false;
-            flashlight.enabled = !flashlight.enabled;
+            flashlightLight.enabled = !flashlightLight.enabled;
+            return true;
+        }
+
+        /// <summary>Wechselt zwischen weißem Licht und dem freigeschalteten UV-Licht (Taste V).</summary>
+        public bool ToggleFlashlightColor()
+        {
+            if (!HasFlashlight || !uvUnlocked || !view)
+                return false;
+            if (!flashlightLight)
+                flashlightLight = view.GetComponentInChildren<Light>(true);
+            if (!flashlightLight)
+                return false;
+
+            uvMode = !uvMode;
+            flashlightLight.color = uvMode ? uvLightColor : normalLightColor;
+            if (puzzleUI)
+                puzzleUI.ShowToast(uvMode ? "UV-Licht aktiv" : "Normales Licht aktiv");
             return true;
         }
 
@@ -151,6 +218,10 @@ namespace FamiliarDread
             // F funktioniert erst, nachdem die Taschenlampe gefunden und aufgenommen wurde.
             if (k.fKey.wasPressedThisFrame)
                 ToggleFlashlight();
+
+            // V wechselt die Lichtfarbe, sobald der UV-Filter im Inventar liegt.
+            if (k.vKey.wasPressedThisFrame)
+                ToggleFlashlightColor();
 
             // Um Screenshots im Game-Modus aufzunehmen
             if (k.f12Key.wasPressedThisFrame)
@@ -554,6 +625,18 @@ namespace FamiliarDread
                 Rect rect = new Rect((Screen.width - hintWidth) / 2, Screen.height - 60, hintWidth, 48);
                 if (sharpText && sharpText.IsReady) sharpText.Draw("ladder", rect, "Leiter: W hoch · S runter", centeredStyle);
                 else GUI.Label(rect, "Leiter: W hoch · S runter", centeredStyle);
+            }
+            if (HasFlashlight)
+            {
+                string lightHint = uvUnlocked
+                    ? "F Taschenlampe · V Lichtfarbe (" + (uvMode ? "UV" : "Weiss") + ")"
+                    : "F Taschenlampe";
+                Rect rect = new Rect(20, Screen.height - 42, 560, 30);
+                var smallStyle = new GUIStyle(GUI.skin.label);
+                smallStyle.font = hintFont;
+                smallStyle.fontSize = 18;
+                if (sharpText && sharpText.IsReady) sharpText.Draw("light", rect, lightHint, smallStyle);
+                else GUI.Label(rect, lightHint, smallStyle);
             }
         }
     }
