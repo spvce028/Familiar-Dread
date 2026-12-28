@@ -132,8 +132,13 @@ namespace FamiliarDread
         /// <summary>Führt das UV-Upgrade an der Werkbank aus. Der Filter muss dafür im Inventar liegen.</summary>
         public bool PerformUVUpgrade()
         {
-            if (!HasUVUpgrade || uvUnlocked)
+            if (uvUnlocked) return false;
+            if (!HasFlashlight || !HasUVUpgrade)
+            {
+                if (puzzleUI) puzzleUI.ShowToast("Für das Upgrade benötige ich Taschenlampe und UV-Filter.");
                 return false;
+            }
+            if (!inventory.RemoveItem("uv_upgrade")) return false;
             uvUnlocked = true;
             if (puzzleUI)
                 puzzleUI.ShowToast("UV-Upgrade durchgeführt, mit V die Lichtfarbe wechseln");
@@ -254,9 +259,15 @@ namespace FamiliarDread
             VillaCassettePlayer cassette;
             VillaLightSwitch lightSwitch;
             VillaPuzzleObject puzzleObject;
-            if (highlightInteractions && Target(out door, out hatch, out cassette, out lightSwitch, out puzzleObject))
+            VillaWorldInteractable worldObject;
+            if (highlightInteractions && Target(out door, out hatch, out cassette, out lightSwitch, out puzzleObject, out worldObject))
             {
-                if (door && !door.hideInteractionHint)
+                if (worldObject)
+                {
+                    target = worldObject.transform;
+                    highlightStrength = worldObject.highlightStrength;
+                }
+                else if (door && door.ShouldShowHint(this))
                     target = door.transform;
                 else if (hatch)
                     target = hatch.hatchPivot; // Nur den beweglichen Deckel markieren, nicht die ganze Leiter.
@@ -470,13 +481,14 @@ namespace FamiliarDread
         }
 
         /// <summary>Sucht im Kamerablick bis zu zwei Meter weit nach Tür, Luke oder Kassettenrekorder.</summary>
-        bool Target(out VillaDoor door, out VillaLadder hatch, out VillaCassettePlayer cassette, out VillaLightSwitch lightSwitch, out VillaPuzzleObject puzzleObject)
+        bool Target(out VillaDoor door, out VillaLadder hatch, out VillaCassettePlayer cassette, out VillaLightSwitch lightSwitch, out VillaPuzzleObject puzzleObject, out VillaWorldInteractable worldObject)
         {
             door = null;
             hatch = null;
             cassette = null;
             lightSwitch = null;
             puzzleObject = null;
+            worldObject = null;
             if (!view)
                 return false;
 
@@ -485,14 +497,23 @@ namespace FamiliarDread
             if (!Physics.Raycast(view.transform.position, view.transform.forward, out hit, 2))
                 return false;
 
+            worldObject = hit.collider.GetComponentInParent<VillaWorldInteractable>();
+            if (worldObject)
+            {
+                if (worldObject.CanTarget(this)) return true;
+                worldObject = null;
+                return false;
+            }
+
             puzzleObject = hit.collider.GetComponentInParent<VillaPuzzleObject>();
             if (puzzleObject && puzzleObject.isActiveAndEnabled)
                 return true;
             puzzleObject = null;
 
             door = hit.collider.GetComponentInParent<VillaDoor>();
-            if (door)
+            if (door && door.isActiveAndEnabled && door.playerInteractable)
                 return true;
+            door = null;
 
             cassette = hit.collider.GetComponentInParent<VillaCassettePlayer>();
             if (cassette && cassette.isActiveAndEnabled)
@@ -500,7 +521,7 @@ namespace FamiliarDread
             cassette = null;
 
             lightSwitch = hit.collider.GetComponentInParent<VillaLightSwitch>();
-            if (lightSwitch && lightSwitch.isActiveAndEnabled)
+            if (lightSwitch && lightSwitch.isActiveAndEnabled && lightSwitch.HasPower)
                 return true;
             lightSwitch = null;
 
@@ -531,16 +552,16 @@ namespace FamiliarDread
             VillaCassettePlayer cassette;
             VillaLightSwitch lightSwitch;
             VillaPuzzleObject puzzleObject;
-            if (!Target(out door, out hatch, out cassette, out lightSwitch, out puzzleObject))
+            VillaWorldInteractable worldObject;
+            if (!Target(out door, out hatch, out cassette, out lightSwitch, out puzzleObject, out worldObject))
                 return false;
+            if (worldObject)
+                return worldObject.TryInteract(this);
             if (puzzleObject)
                 return puzzleObject.TryInteract();
 
             if (door)
-            {
-                door.Toggle(transform.position);
-                return true;
-            }
+                return door.TryToggle(this);
 
             if (cassette)
             {
@@ -588,11 +609,14 @@ namespace FamiliarDread
             VillaCassettePlayer cassette;
             VillaLightSwitch lightSwitch;
             VillaPuzzleObject puzzleObject;
+            VillaWorldInteractable worldObject;
 
-            // Hinweis erscheint nicht bei Geheimtür
-            if (Target(out door, out hatch, out cassette, out lightSwitch, out puzzleObject) && (!door || !door.hideInteractionHint))
+            // Versteckte Türen zeigen erst im UV-Licht einen Hinweis.
+            if (Target(out door, out hatch, out cassette, out lightSwitch, out puzzleObject, out worldObject) && (!door || door.ShouldShowHint(this)))
             {
-                if (door)
+                if (worldObject)
+                    hint = worldObject.InteractionHint;
+                else if (door)
                     hint = "E · " + door.interactionName + (door.open ? " schließen" : " öffnen");
                 else if (hatch)
                     hint = hatch.IsOpen ? "E · Luke schließen" : "E · Luke öffnen";

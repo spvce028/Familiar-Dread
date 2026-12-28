@@ -52,6 +52,14 @@ namespace FamiliarDread
                 Debug.LogWarning("Inventargegenstand nicht definiert: " + id, this);
                 return false;
             }
+            return AddItem(definition);
+        }
+
+        public bool AddItem(VillaInventoryItem definition)
+        {
+            if (definition == null || string.IsNullOrWhiteSpace(definition.id)
+                || string.IsNullOrWhiteSpace(definition.displayName) || Contains(definition.id))
+                return false;
             items.Add(definition);
             if (ui) ui.Refresh();
             return true;

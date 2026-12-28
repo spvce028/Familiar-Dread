@@ -19,6 +19,16 @@ namespace FamiliarDread
         Color[] originalBulbColors;
         Quaternion rockerRestRotation;
         bool initialized;
+        public bool HasPower { get; private set; } = true;
+
+        public void SetPowerAvailable(bool available)
+        {
+            Initialize();
+            HasPower = available;
+            foreach (var light in controlledLights)
+                if (light) light.enabled = available;
+            UpdateAppearance();
+        }
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -70,6 +80,7 @@ namespace FamiliarDread
         /// <summary>Wechselt den Lichtzustand. Ohne gültige Lampenreferenz passiert nichts.</summary>
         public bool TryToggle()
         {
+            if (!HasPower) return false;
             Initialize();
             bool foundLight = false;
             bool turnOn = !IsOn;

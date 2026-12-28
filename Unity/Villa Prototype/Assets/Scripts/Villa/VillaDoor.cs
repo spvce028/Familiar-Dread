@@ -32,6 +32,40 @@ namespace FamiliarDread
         // Geheimtüren verraten ihre Position nicht durch den E-Hinweis. Bedienung bleibt für den Prototyp möglich.
         public bool hideInteractionHint;
 
+        [Header("Spielerinteraktion")]
+        public bool playerInteractable = true;
+        public bool revealInteractionWithUV;
+        public string requiredItemId;
+        [TextArea] public string lockedMessage;
+        [TextArea] public string unlockedMessage;
+        public bool consumeRequiredItem;
+        bool unlocked;
+
+        public bool IsLocked => !string.IsNullOrEmpty(requiredItemId) && !unlocked;
+
+        public bool ShouldShowHint(VillaExplorer player) =>
+            playerInteractable && (!hideInteractionHint || (revealInteractionWithUV && player && player.IsUVLightOn));
+
+        public bool TryToggle(VillaExplorer player)
+        {
+            if (!playerInteractable || !isActiveAndEnabled || !player) return false;
+            if (IsLocked)
+            {
+                if (!player.inventory || !player.inventory.Contains(requiredItemId))
+                {
+                    if (player.puzzleUI)
+                        player.puzzleUI.ShowToast(string.IsNullOrEmpty(lockedMessage) ? "Verschlossen" : lockedMessage);
+                    return false;
+                }
+                if (consumeRequiredItem && !player.inventory.RemoveItem(requiredItemId)) return false;
+                unlocked = true;
+                if (player.puzzleUI && !string.IsNullOrEmpty(unlockedMessage))
+                    player.puzzleUI.ShowToast(unlockedMessage);
+            }
+            SetOpen(!open);
+            return true;
+        }
+
         // Ausgangsdrehung beim Spielstart; die Tür muss dafür in ihrer geschlossenen Stellung stehen.
         Quaternion closed;
 
@@ -69,7 +103,7 @@ namespace FamiliarDread
         /// <summary>Öffnet die Tür idempotent (für die Killer-KI). Keine Wirkung bei aiCanOpen=false oder Schubladen.</summary>
         public void OpenForAI()
         {
-            if (!aiCanOpen || hideInteractionHint || movement != MovementType.Rotate)
+            if (!aiCanOpen || hideInteractionHint || IsLocked || movement != MovementType.Rotate)
                 return;
             SetOpen(true);
         }
