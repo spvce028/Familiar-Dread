@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using TMPro;
 
 namespace FamiliarDread
@@ -17,7 +15,6 @@ namespace FamiliarDread
         public ExitEscalation escalation;
         public KillerPatrol killer;
 
-        const string WinMessage = "Y O U   E S C A P E D\n\n<size=22><font=\"LiberationSans SDF\">R - Neustart</font></size>";
 
         bool won;
 
@@ -29,29 +26,23 @@ namespace FamiliarDread
 
         public void gewonnen()
         {
-            if (won) return;
+            if (won || (escalation && escalation.IsGameOver)) return;
             won = true;
 
-            // Jagd und GameOver dürfen nach dem Ziel nicht mehr greifen.
-            if (escalation != null) escalation.enabled = false;
-            if (killer != null) killer.enabled = false;
-            if (gameOverPanel != null) gameOverPanel.SetActive(false);
+            // Jagd und Game Over duerfen nach dem Ziel nicht mehr greifen.
+            if (escalation) escalation.enabled = false;
+            if (killer) killer.enabled = false;
+            if (gameOverPanel) gameOverPanel.SetActive(false);
 
-            if (winText != null) winText.text = WinMessage;
-            if (winPanel != null) winPanel.SetActive(true);
-
-            Time.timeScale = 0f;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            var player = escalation && escalation.spielerInventar
+                ? escalation.spielerInventar.GetComponent<VillaExplorer>()
+                : FindFirstObjectByType<VillaExplorer>();
+            VillaEndScreen.Show(winPanel, winText, "Y O U   E S C A P E D", player);
         }
 
         void Update()
         {
-            if (!won) return;
-            if (Keyboard.current == null || !Keyboard.current.rKey.wasPressedThisFrame) return;
-
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            if (won) VillaEndScreen.UpdateRestart();
         }
     }
 }

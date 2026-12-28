@@ -6,13 +6,14 @@ public class ExitEscalation : MonoBehaviour
     [Header("Verknüpfungen")]
     public VillaDoor ausgangsTuer;           // Ausgangstür
     public KillerKeyInventory spielerInventar; // Player_Kind
-    public VillaPuzzleState story;             // Raetsel_2OG (für "RENN!")
+    public VillaPuzzleState story;             // Raetsel_2OG (bestehende Referenz)
     public AudioSource panikAudio;             // Dramatischer Sound
     public GameObject gameOverScreen;          // UI-Panel für Game Over
     public float panikTempo = 4.6f;            // Geschwindigkeit im Panik-Modus
 
     private KillerPatrol patrolSkript;
     private bool eskalationAktiv = false;
+    public bool IsGameOver { get; private set; }
 
     void Start()
     {
@@ -27,6 +28,11 @@ public class ExitEscalation : MonoBehaviour
 
     void Update()
     {
+        if (IsGameOver)
+        {
+            VillaEndScreen.UpdateRestart();
+            return;
+        }
         // Prüft: Ausgangstür ist offen UND Spieler besitzt den Schlüssel noch
         if (!eskalationAktiv && ausgangsTuer != null && ausgangsTuer.open && spielerInventar != null && spielerInventar.hatSchluessel)
         {
@@ -53,18 +59,17 @@ public class ExitEscalation : MonoBehaviour
         patrolSkript.verfolgungsAbstand = 0.5f; 
 
         if (panikAudio != null) panikAudio.Play();
-        if (story != null && story.ui != null)
-        {
-            story.ui.ShowToast("RENN!");
-        }
     }
 
     void LoeseGameOverAus()
     {
-        if (gameOverScreen != null) gameOverScreen.SetActive(true);
-        // Friert das Spiel ein
-        Time.timeScale = 0f; 
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        if (IsGameOver) return;
+        IsGameOver = true;
+        if (patrolSkript) patrolSkript.enabled = false;
+
+        var player = spielerInventar ? spielerInventar.GetComponent<VillaExplorer>() : null;
+        if (!player) player = FindFirstObjectByType<VillaExplorer>();
+        var label = gameOverScreen ? gameOverScreen.GetComponentInChildren<TMPro.TMP_Text>(true) : null;
+        VillaEndScreen.Show(gameOverScreen, label, "Y O U   D I E D", player);
     }
 }
