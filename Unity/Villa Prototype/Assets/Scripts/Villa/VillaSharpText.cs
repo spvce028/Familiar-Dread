@@ -9,11 +9,28 @@ namespace FamiliarDread
     public class VillaSharpText : MonoBehaviour
     {
         public TMP_FontAsset font;
+        public TMP_FontAsset bodyFont;
+
+        public bool IsBodyReady { get { return IsUsable(bodyFont); } }
+
+        static bool IsUsable(TMP_FontAsset asset)
+        {
+            return asset && asset.material && asset.atlasTexture && asset.characterTable != null && asset.characterTable.Count > 0;
+        }
+
+        // Horror Hustle has empty digit glyphs. Use the readable face for any numeric text.
+        public static bool ContainsDigits(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            foreach (char character in text)
+                if (char.IsDigit(character)) return true;
+            return false;
+        }
 
         // Bei einem fehlenden oder beschädigten Asset auf lesbare OnGUI-Texte zurückfallen.
         public bool IsReady
         {
-            get { return font && font.material && font.atlasTexture && font.characterTable != null && font.characterTable.Count > 0; }
+            get { return IsUsable(font); }
         }
         Canvas canvas;
         Vector2 guiOrigin;
@@ -30,9 +47,10 @@ namespace FamiliarDread
         // Vor BeginArea/ScrollView aufrufen, damit deren Koordinaten korrekt umgerechnet werden.
         public void BeginGUI() { guiOrigin = GUIUtility.GUIToScreenPoint(Vector2.zero); }
 
-        public void Draw(string key, Rect rect, string text, GUIStyle style, Rect? clip = null)
+        public void Draw(string key, Rect rect, string text, GUIStyle style, Rect? clip = null, bool readable = false)
         {
-            if (Event.current.type != EventType.Repaint || !font)
+            TMP_FontAsset selectedFont = readable || ContainsDigits(text) ? bodyFont : font;
+            if (Event.current.type != EventType.Repaint || !IsUsable(selectedFont))
                 return;
             EnsureCanvas();
             Slot slot;
@@ -43,7 +61,7 @@ namespace FamiliarDread
                 var label = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
                 label.transform.SetParent(mask.transform, false);
                 slot = new Slot { mask = mask.GetComponent<RectTransform>(), label = label.GetComponent<TextMeshProUGUI>() };
-                slot.label.font = font;
+                slot.label.font = selectedFont;
                 slot.label.raycastTarget = false;
                 slot.label.richText = false;
                 slot.label.overflowMode = TextOverflowModes.Overflow;
@@ -54,6 +72,7 @@ namespace FamiliarDread
             Rect bounds = clip ?? new Rect(0, 0, Screen.width, Screen.height);
             Place(slot.mask, bounds);
             Place(slot.label.rectTransform, new Rect(global.x - bounds.x, global.y - bounds.y, global.width, global.height));
+            if (slot.label.font != selectedFont) slot.label.font = selectedFont;
             slot.label.text = text;
             slot.label.fontSize = style.fontSize;
             slot.label.color = style.normal.textColor;

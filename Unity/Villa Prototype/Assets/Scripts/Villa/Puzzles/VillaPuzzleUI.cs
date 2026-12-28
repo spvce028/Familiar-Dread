@@ -12,6 +12,7 @@ namespace FamiliarDread
 
         [Header("Schrift für Hinweise und Notizen")]
         public Font hintFont;
+        public Font bodyFont;
         public VillaSharpText sharpText;
         public VillaInventory inventory;
 
@@ -25,8 +26,8 @@ namespace FamiliarDread
         int closedFrame = -1;
         CursorLockMode previousLock;
         bool previousVisible;
-        GUIStyle heading, body, button, errorStyle, toastStyle, noteHeading, noteBody;
-        Font styledHintFont;
+        GUIStyle heading, readableHeading, body, button, errorStyle, toastStyle, noteHeading, noteBody;
+        Font styledHintFont, styledBodyFont;
 
         public bool IsOpen { get { return page != Page.None; } }
         // Verhindert, dass dasselbe Escape im Spieler-Update die Maus sofort wieder freigibt.
@@ -127,22 +128,22 @@ namespace FamiliarDread
 
         void EnsureStyles()
         {
-            // Die SDF-Ausgabe verwendet ihre eigene hochauflösende Schrifttextur.
-            // Native GUIStyles können nach einem Editor-Reload ungültig sein.
+            // Use one display face and one readable face, also when the SDF overlay is unavailable.
             if (heading != null && heading.fontSize == 36 && body != null && body.fontSize == 26
-                && toastStyle != null && noteBody != null && noteBody.fontSize == 34
-                && styledHintFont == hintFont)
+                && toastStyle != null && noteBody != null && readableHeading != null
+                && styledHintFont == hintFont && styledBodyFont == bodyFont)
                 return;
-            heading = new GUIStyle(GUI.skin.label) { fontSize = 36, fontStyle = FontStyle.Bold, wordWrap = true };
+            heading = new GUIStyle(GUI.skin.label) { font = hintFont, fontSize = 36, fontStyle = FontStyle.Normal, wordWrap = true };
             heading.normal.textColor = Color.white;
-            body = new GUIStyle(GUI.skin.label) { fontSize = 26, wordWrap = true, richText = false };
+            readableHeading = new GUIStyle(heading) { font = bodyFont, fontStyle = FontStyle.Bold };
+            body = new GUIStyle(GUI.skin.label) { font = bodyFont, fontSize = 26, wordWrap = true, richText = false };
             body.normal.textColor = new Color(.88f, .89f, .85f);
-            // Nur die Meldungsleiste zentrieren; Dokumente und Transkript behalten ihre Ausrichtung.
-            toastStyle = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, font = hintFont, fontSize = 34 };
-            noteHeading = new GUIStyle(heading) { font = hintFont, fontSize = 44, fontStyle = FontStyle.Normal };
-            noteBody = new GUIStyle(body) { font = hintFont, fontSize = 34 };
+            toastStyle = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, fontSize = 28 };
+            noteHeading = new GUIStyle(heading) { fontSize = 44 };
+            noteBody = new GUIStyle(body) { fontSize = 28 };
             styledHintFont = hintFont;
-            button = new GUIStyle(GUI.skin.button) { fontSize = 26, fixedHeight = 52 };
+            styledBodyFont = bodyFont;
+            button = new GUIStyle(GUI.skin.button) { font = bodyFont, fontSize = 26, fixedHeight = 52 };
             button.normal.textColor = Color.white;
             button.hover.textColor = Color.white;
             button.active.textColor = Color.white;
@@ -193,7 +194,7 @@ namespace FamiliarDread
                         Rect area = new Rect(24, Screen.height - 120 - toastHeight, Screen.width - 48, toastHeight);
                         DrawPanel(area, new Color(.035f, .045f, .045f, .93f));
                         Rect toastRect = new Rect(area.x + 16, area.y + 10, area.width - 32, area.height - 20);
-                        if (sharpText && sharpText.IsReady) sharpText.Draw("toast", toastRect, toast, toastStyle);
+                        if (sharpText && sharpText.IsBodyReady) sharpText.Draw("toast", toastRect, toast, toastStyle, readable: true);
                         else GUI.Label(toastRect, toast, toastStyle);
                     }
                     return;
@@ -209,7 +210,10 @@ namespace FamiliarDread
                 if (page == Page.Document && sharpText && sharpText.IsReady)
                     SharpDocumentLabel(current ? current.title : "Hinweis", noteHeading, "note-title", null);
                 else
-                    GUILayout.Label(pc ? "FAMILIEN-PC" : current ? current.title : "Hinweis", heading);
+                    {
+                    string title = pc ? "FAMILIEN-PC" : current ? current.title : "Hinweis";
+                    GUILayout.Label(title, VillaSharpText.ContainsDigits(title) ? readableHeading : heading);
+                }
                 GUILayout.Space(12);
                 scroll = GUILayout.BeginScrollView(scroll);
 
@@ -232,7 +236,7 @@ namespace FamiliarDread
                     GUILayout.Label("Passwort", body);
                     GUI.SetNextControlName("PuzzlePassword");
                     passwordInput = GUILayout.PasswordField(passwordInput, '*', 64,
-                        new GUIStyle(GUI.skin.textField) { fontSize = 26 }, GUILayout.Height(48));
+                        new GUIStyle(GUI.skin.textField) { font = bodyFont, fontSize = 26 }, GUILayout.Height(48));
                     GUILayout.Label(story.passwordFormat, body);
                     GUILayout.Space(12);
                     if (GUILayout.Button("Anmelden", button))
@@ -260,7 +264,7 @@ namespace FamiliarDread
                 }
                 else if (page == Page.Mail)
                 {
-                    GUILayout.Label(story.mailSubject, heading);
+                    GUILayout.Label(story.mailSubject, readableHeading);
                     GUILayout.Label("Von: " + story.mailSender, body);
                     GUILayout.Space(12);
                     GUILayout.Label(story.mailBody, body);
@@ -270,7 +274,7 @@ namespace FamiliarDread
                     GUILayout.Label("Nummer aus Freddys E-Mail wählen", body);
                     GUILayout.Label(telephone.Status, body);
                     GUILayout.Space(8);
-                    GUILayout.Label(TelephonePuzzle.Format(telephone.Input), heading);
+                    GUILayout.Label(TelephonePuzzle.Format(telephone.Input), readableHeading);
                     GUILayout.Space(10);
                     string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0", "OK" };
                     for (int row = 0; row < 4; row++)
@@ -306,12 +310,18 @@ namespace FamiliarDread
 
         void SharpDocumentLabel(string text, GUIStyle style, string key, Rect? clip)
         {
-            if (!sharpText || !sharpText.IsReady) { GUILayout.Label(text, style); return; }
+            bool readable = key == "note-body" || VillaSharpText.ContainsDigits(text);
+            if (readable && key != "note-body") style = readableHeading;
+            if (!sharpText || (readable ? !sharpText.IsBodyReady : !sharpText.IsReady))
+            {
+                GUILayout.Label(text, style);
+                return;
+            }
             Color saved = GUI.color;
             GUI.color = Color.clear;
             GUILayout.Label(text, style);
             GUI.color = saved;
-            sharpText.Draw(key, GUILayoutUtility.GetLastRect(), text, style, clip);
+            sharpText.Draw(key, GUILayoutUtility.GetLastRect(), text, style, clip, readable);
         }
 }
 }

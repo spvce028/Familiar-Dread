@@ -17,7 +17,7 @@ namespace FamiliarDread
         public ExitEscalation escalation;
         public KillerPatrol killer;
 
-        const string WinMessage = "Y O U   E S C A P E D\n\n<size=22>R - Neustart</size>";
+        const string WinMessage = "Y O U   E S C A P E D\n\n<size=22><font=\"LiberationSans SDF\">R - Neustart</font></size>";
 
         bool won;
 
