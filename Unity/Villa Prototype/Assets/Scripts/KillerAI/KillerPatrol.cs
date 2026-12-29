@@ -24,9 +24,61 @@ public class KillerPatrol : MonoBehaviour
     public LayerMask hindernisLayer; // Hindernis-Layer für Wände und Türen
 
 
-    [Header("Status (Für noch zu implementierende Mechaniken)")]
+    [Header("Status")]
     public bool siehtSpielerGerade = false;
     public bool verfolgtSpieler = false;
+
+    [Header("Geduld & Präsenz")]
+    [Range(0f, 1f)] public float geduld = 1f;
+    [Tooltip("Die Bar erscheint erst, wenn Jess unruhig wird.")] [Range(0f, 1f)] public float geduldBarAnzeigeAb = .9f;
+    public float geduldSichtVerlust = .10f;
+    public float geduldLichtBonus = .06f;
+    public float geduldNahbereich = .04f;
+    public float naeheRadius = 4f;
+    public float geduldErholung = .03f;
+    public float geduldErholungVersteckt = .06f;
+    public float sicherheitsAbstand = 6f;
+    public float stufeMittelAb = .65f;
+    public float stufeLowAb = .30f;
+    public float beobachtungsDauer = 1.6f;
+    public float stalkTempo = 2.3f;
+    public float stalkAbstand = 1.2f;
+    public float suchDauer = 2.5f;
+    public float kurzKommenAbstand = .9f;
+    public float kurzKommenHaltDauer = 1.2f;
+    public float kurzKommenWegDauer = 3.5f;
+    public float kurzKommenRueckzug = 2.5f;
+    public float kurzKommenCooldown = 7f;
+    public float geduldNachKurzKommen = .45f;
+
+    [Header("Fortschritt & tödliche Geduld")]
+    [Tooltip("E-Mail gelesen, Kassette angehört, UV-Upgrade, Haustürschlüssel.")]
+    public VillaPuzzleState story;
+    public KillerKeyInventory spielerInventar;
+    public ExitEscalation eskalation;
+    [Tooltip("Anfangs senkt Sichtkontakt die Geduld höchstens um diesen Anteil (0.75 = maximal 25 % Abzug).")]
+    [Range(0f, 1f)] public float anfangsBoden = .75f;
+    [Tooltip("Anzahl Fortschrittsschritte, ab denen die Bar leer werden und bei Kontakt töten darf.")]
+    public int toedlichAbSchritten = 3;
+    public float toedlicherKontaktAbstand = 1.15f;
+
+    public enum GeduldStufe { Hoch, Mittel, Low }
+    public GeduldStufe AktuelleStufe { get; private set; }
+    public float Geduld { get { return geduld; } }
+    public int FortschrittsSchritte { get; private set; }
+    public bool ToedlicheGeduldAktiv { get { return !istAggressiv && toedlichAbSchritten > 0 && FortschrittsSchritte >= toedlichAbSchritten; } }
+    public bool ZeigeGeduld { get { return geduld < geduldBarAnzeigeAb && !istAggressiv; } }
+    public bool KurzKommenAktiv { get { return kurzPhase != KurzKommenPhase.Keine; } }
+
+    enum KurzKommenPhase { Keine, Hin, Halten, Zurueck }
+    KurzKommenPhase kurzPhase = KurzKommenPhase.Keine;
+    float kurzTimer;
+    float kurzCooldown;
+    float beobachtungsTimer;
+    Vector3 letzteGesehenePosition;
+    bool hatLetztePosition;
+    float suchTimer;
+    VillaExplorer spielerExplorer;
 
 
     private NavMeshAgent agent;
@@ -43,13 +95,26 @@ public class KillerPatrol : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponent<Animator>();
         agent.speed = patrouillenTempo;
+        geduld = Mathf.Clamp01(geduld);
+        AktuelleStufe = StufeFuer(geduld);
+        kurzPhase = KurzKommenPhase.Keine;
+        kurzCooldown = 0f;
 
-
-
+        if (!eskalation) eskalation = GetComponent<ExitEscalation>();
+        if (!story) story = FindAnyObjectByType<VillaPuzzleState>();
         if (spieler == null && GameObject.FindGameObjectWithTag("Player") != null)
         {
             spieler = GameObject.FindGameObjectWithTag("Player").transform;
         }
+        if (spieler)
+        {
+            spielerExplorer = spieler.GetComponent<VillaExplorer>();
+            if (!spielerInventar) spielerInventar = spieler.GetComponent<KillerKeyInventory>();
+        }
+        if (!spielerInventar) spielerInventar = FindAnyObjectByType<KillerKeyInventory>();
+        AktualisiereFortschritt();
+        geduld = Mathf.Clamp(geduld, GeduldBoden(), 1f);
+        AktuelleStufe = StufeFuer(geduld);
 
         GeheZuZufaelligemPunkt();
     }
@@ -60,6 +125,11 @@ public class KillerPatrol : MonoBehaviour
         // Animation synchron zur Bewegung steuern
         bool laeuftGerade = agent.velocity.magnitude > 0.1f;
         animator.SetBool("isWalking", laeuftGerade);
+
+        PruefeSichtlinie();
+        AktualisiereFortschritt();
+        AktualisiereGeduld();
+        if (PruefeGeduldTod()) return;
 
         // Damit der Killer sich nicht durch den Link zwischen Außen- und Innenbereich teleportiert, wenn sie aus der Tür geht.
         if (agent.isOnOffMeshLink)
@@ -84,16 +154,266 @@ public class KillerPatrol : MonoBehaviour
         TryOpenDoorAhead();
         HandleStuckDoors();
 
-        PruefeSichtlinie();
-
-        if (verfolgtSpieler || istAggressiv)
+        if (istAggressiv)
         {
             VerfolgeSpieler();
+            return;
+        }
+
+        if (kurzPhase != KurzKommenPhase.Keine)
+        {
+            AktualisiereKurzKommen();
+            return;
+        }
+
+        switch (AktuelleStufe)
+        {
+            case GeduldStufe.Low:
+                if (siehtSpielerGerade && (kurzCooldown <= 0f || (ToedlicheGeduldAktiv && geduld <= 0f)))
+                    StarteKurzKommen();
+                else
+                    StalkeSpieler();
+                break;
+            case GeduldStufe.Mittel:
+                StalkeSpieler();
+                break;
+            default:
+                BeobachteOderPatrouilliere();
+                break;
+        }
+    }
+
+    GeduldStufe StufeFuer(float wert)
+    {
+        if (wert <= stufeLowAb) return GeduldStufe.Low;
+        if (wert <= stufeMittelAb) return GeduldStufe.Mittel;
+        return GeduldStufe.Hoch;
+    }
+
+    /// <summary>Zählt die erreichten Story-Meilensteine für die Geduld-Schwelle.</summary>
+    void AktualisiereFortschritt()
+    {
+        int schritte = 0;
+        if (story && story.MailRead) schritte++;
+        if (story && story.TapePlayed) schritte++;
+        if (spielerExplorer && spielerExplorer.uvUnlocked) schritte++;
+        if (spielerInventar && spielerInventar.hatSchluessel) schritte++;
+        FortschrittsSchritte = schritte;
+    }
+
+    /// <summary>Untergrenze der Geduld: anfangs max. 25 % Abzug, mit Fortschritt bis 0.</summary>
+    float GeduldBoden()
+    {
+        if (ToedlicheGeduldAktiv) return 0f;
+        float anteil = toedlichAbSchritten > 0
+            ? Mathf.Clamp01((float)FortschrittsSchritte / toedlichAbSchritten)
+            : 1f;
+        return Mathf.Lerp(Mathf.Clamp01(anfangsBoden), 0f, anteil);
+    }
+
+    /// <summary>Leere Geduld + Sichtkontakt + Nähe beenden das Spiel, sobald genug Fortschritt da ist.</summary>
+    bool PruefeGeduldTod()
+    {
+        if (!ToedlicheGeduldAktiv || geduld > 0f || !siehtSpielerGerade || !spieler ||
+            !eskalation || eskalation.IsGameOver)
+            return false;
+        if (Vector3.Distance(transform.position, spieler.position) > toedlicherKontaktAbstand)
+            return false;
+        eskalation.LoeseGameOverAus();
+        return true;
+    }
+
+    /// <summary>Erlaubt anderen Systemen (Türen, Interaktionen), die Geduld punktuell zu senken.</summary>
+    public void GeduldSenken(float betrag)
+    {
+        if (istAggressiv || betrag <= 0f) return;
+        geduld = Mathf.Clamp(geduld - betrag, GeduldBoden(), 1f);
+        AktuelleStufe = StufeFuer(geduld);
+    }
+
+    void AktualisiereGeduld()
+    {
+        if (istAggressiv)
+        {
+            geduld = 0f;
+            AktuelleStufe = GeduldStufe.Low;
+            kurzPhase = KurzKommenPhase.Keine;
+            return;
+        }
+        if (kurzCooldown > 0f)
+            kurzCooldown -= Time.deltaTime;
+        if (kurzPhase != KurzKommenPhase.Keine)
+            return;
+
+        if (!spielerExplorer && spieler)
+            spielerExplorer = spieler.GetComponent<VillaExplorer>();
+
+        bool lichtAn = spielerExplorer && spielerExplorer.IsFlashlightOn;
+        float distanz = spieler ? Vector3.Distance(transform.position, spieler.position) : float.MaxValue;
+        float aenderung = 0f;
+
+        if (siehtSpielerGerade)
+            aenderung -= geduldSichtVerlust + (lichtAn ? geduldLichtBonus : 0f);
+        if (distanz <= naeheRadius)
+            aenderung -= geduldNahbereich;
+
+        if (aenderung >= 0f)
+            aenderung = (!siehtSpielerGerade && distanz > sicherheitsAbstand && !lichtAn)
+                ? geduldErholungVersteckt : geduldErholung;
+
+        geduld = Mathf.Clamp(geduld + aenderung * Time.deltaTime, GeduldBoden(), 1f);
+        AktuelleStufe = StufeFuer(geduld);
+    }
+
+    void DreheZuSpieler()
+    {
+        if (!spieler) return;
+        Vector3 richtung = spieler.position - transform.position;
+        richtung.y = 0f;
+        if (richtung.sqrMagnitude > .0001f)
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(richtung), Time.deltaTime * 5f);
+    }
+
+    /// <summary>Hohe Geduld: kurz stehen bleiben und anstarren, dann weiter patrouillieren.</summary>
+    void BeobachteOderPatrouilliere()
+    {
+        if (siehtSpielerGerade && spieler)
+        {
+            if (beobachtungsTimer <= 0f)
+            {
+                beobachtungsTimer = beobachtungsDauer;
+                animator.SetTrigger("TriggerTwitch");
+            }
+            beobachtungsTimer -= Time.deltaTime;
+            agent.ResetPath();
+            DreheZuSpieler();
+            verfolgtSpieler = false;
+            return;
+        }
+        beobachtungsTimer = 0f;
+        verfolgtSpieler = false;
+        Patrouilliere();
+    }
+
+    /// <summary>Mittlere Geduld: ruhiges Stalking mit kurzer Suche am letzten gesehenen Punkt.</summary>
+    void StalkeSpieler()
+    {
+        agent.speed = stalkTempo;
+        agent.stoppingDistance = stalkAbstand;
+
+        if (siehtSpielerGerade && spieler)
+        {
+            letzteGesehenePosition = spieler.position;
+            hatLetztePosition = true;
+            suchTimer = suchDauer;
+            agent.SetDestination(spieler.position);
+            verfolgtSpieler = true;
+        }
+        else if (hatLetztePosition && suchTimer > 0f)
+        {
+            suchTimer -= Time.deltaTime;
+            agent.SetDestination(letzteGesehenePosition);
+            verfolgtSpieler = true;
+            if (agent.remainingDistance <= .4f) suchTimer = 0f;
         }
         else
         {
+            hatLetztePosition = false;
+            suchTimer = 0f;
+            verfolgtSpieler = false;
+            agent.speed = patrouillenTempo;
+            agent.stoppingDistance = .2f;
             Patrouilliere();
+            return;
         }
+
+        if (agent.remainingDistance <= agent.stoppingDistance)
+            DreheZuSpieler();
+    }
+
+    /// <summary>Low-Geduld: bei Sichtkontakt kurz direkt zum Spieler kommen, dann zurückziehen.</summary>
+    void StarteKurzKommen()
+    {
+        kurzPhase = KurzKommenPhase.Hin;
+        kurzTimer = kurzKommenWegDauer;
+        kurzCooldown = kurzKommenCooldown;
+        // Bei tödlich leerer Geduld darf sie nicht wieder auffüllen, bevor sie zugreift.
+        if (!ToedlicheGeduldAktiv || geduld > 0f)
+            geduld = Mathf.Clamp(Mathf.Max(geduld, geduldNachKurzKommen), GeduldBoden(), 1f);
+        AktuelleStufe = StufeFuer(geduld);
+        verfolgtSpieler = true;
+        hatLetztePosition = false;
+        suchTimer = 0f;
+        beobachtungsTimer = 0f;
+        animator.SetTrigger("TriggerTwitch");
+        agent.speed = verfolgungsTempo;
+        agent.stoppingDistance = kurzKommenAbstand;
+        if (spieler)
+            agent.SetDestination(spieler.position);
+    }
+
+    void AktualisiereKurzKommen()
+    {
+        if (!spieler)
+        {
+            BeendeKurzKommen();
+            return;
+        }
+        kurzTimer -= Time.deltaTime;
+
+        switch (kurzPhase)
+        {
+            case KurzKommenPhase.Hin:
+                agent.speed = verfolgungsTempo;
+                agent.stoppingDistance = kurzKommenAbstand;
+                agent.SetDestination(spieler.position);
+                if (agent.remainingDistance <= kurzKommenAbstand + .25f)
+                {
+                    kurzPhase = KurzKommenPhase.Halten;
+                    kurzTimer = kurzKommenHaltDauer;
+                    agent.ResetPath();
+                }
+                else if (kurzTimer <= 0f)
+                    StarteKurzKommenRueckzug();
+                break;
+
+            case KurzKommenPhase.Halten:
+                agent.ResetPath();
+                DreheZuSpieler();
+                if (kurzTimer <= 0f)
+                    StarteKurzKommenRueckzug();
+                break;
+
+            case KurzKommenPhase.Zurueck:
+                if (kurzTimer <= 0f || (!agent.pathPending && agent.remainingDistance <= .35f))
+                    BeendeKurzKommen();
+                break;
+        }
+    }
+
+    void StarteKurzKommenRueckzug()
+    {
+        kurzPhase = KurzKommenPhase.Zurueck;
+        kurzTimer = 2f;
+        agent.speed = patrouillenTempo;
+        agent.stoppingDistance = .2f;
+        Vector3 weg = transform.position - spieler.position;
+        weg.y = 0f;
+        if (weg.sqrMagnitude > .001f &&
+            NavMesh.SamplePosition(transform.position + weg.normalized * kurzKommenRueckzug, out NavMeshHit hit, 1.5f, NavMesh.AllAreas))
+            agent.SetDestination(hit.position);
+        else
+            BeendeKurzKommen();
+    }
+
+    void BeendeKurzKommen()
+    {
+        kurzPhase = KurzKommenPhase.Keine;
+        kurzTimer = 0f;
+        verfolgtSpieler = false;
+        agent.speed = patrouillenTempo;
+        agent.stoppingDistance = .2f;
+        Patrouilliere();
     }
 
     void PruefeSichtlinie()
@@ -228,7 +548,7 @@ public class KillerPatrol : MonoBehaviour
         OpenNearbyDoors();
 
         // Pfad neu berechnen, falls eine gerade geschlossene Tür den Weg blockiert hat.
-        if (verfolgtSpieler || istAggressiv)
+        if (istAggressiv || (verfolgtSpieler && AktuelleStufe != GeduldStufe.Hoch && kurzPhase != KurzKommenPhase.Zurueck))
         {
             if (spieler != null)
                 agent.SetDestination(spieler.position);

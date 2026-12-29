@@ -61,7 +61,7 @@ public class ExitEscalation : MonoBehaviour
         if (panikAudio != null) panikAudio.Play();
     }
 
-    void LoeseGameOverAus()
+    public void LoeseGameOverAus()
     {
         if (IsGameOver) return;
         IsGameOver = true;

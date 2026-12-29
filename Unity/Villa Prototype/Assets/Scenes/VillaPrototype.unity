@@ -106502,6 +106502,33 @@ MonoBehaviour:
     m_Bits: 1
   siehtSpielerGerade: 0
   verfolgtSpieler: 0
+  geduld: 1
+  geduldBarAnzeigeAb: 0.9
+  geduldSichtVerlust: 0.1
+  geduldLichtBonus: 0.06
+  geduldNahbereich: 0.04
+  naeheRadius: 4
+  geduldErholung: 0.03
+  geduldErholungVersteckt: 0.06
+  sicherheitsAbstand: 6
+  stufeMittelAb: 0.65
+  stufeLowAb: 0.3
+  beobachtungsDauer: 1.6
+  stalkTempo: 2.3
+  stalkAbstand: 1.2
+  suchDauer: 2.5
+  kurzKommenAbstand: 0.9
+  kurzKommenHaltDauer: 1.2
+  kurzKommenWegDauer: 3.5
+  kurzKommenRueckzug: 2.5
+  kurzKommenCooldown: 7
+  geduldNachKurzKommen: 0.45
+  story: {fileID: 1330519861}
+  spielerInventar: {fileID: 1715361937}
+  eskalation: {fileID: 1000814135}
+  anfangsBoden: 0.75
+  toedlichAbSchritten: 3
+  toedlicherKontaktAbstand: 1.15
 --- !u!82 &1000814133
 AudioSource:
   m_ObjectHideFlags: 0
@@ -175239,6 +175266,7 @@ MonoBehaviour:
   uvLightColor: {r: 0.35, g: 0.45, b: 1, a: 1}
   puzzleUI: {fileID: 1330519862}
   inventory: {fileID: 1715361938}
+  killer: {fileID: 1000814132}
   highlightInteractions: 1
   interactionHighlightColor: {r: 1, g: 0.8, b: 0.35, a: 1}
 --- !u!143 &1715361936

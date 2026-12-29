@@ -38,6 +38,9 @@ namespace FamiliarDread
         Light flashlightLight;
         bool uvMode;
 
+        /// <summary>True, wenn die Taschenlampe eingeschaltet ist.</summary>
+        public bool IsFlashlightOn { get { return flashlightLight && flashlightLight.enabled; } }
+
         /// <summary>True, wenn die Taschenlampe eingeschaltet ist und aktuell UV-Licht abstrahlt.</summary>
         public bool IsUVLightOn { get { return uvMode && flashlightLight && flashlightLight.enabled; } }
 
@@ -51,6 +54,10 @@ namespace FamiliarDread
         [Header("Rätsel-Oberfläche")]
         public VillaPuzzleUI puzzleUI;
         public VillaInventory inventory;
+
+        [Header("Killer-Präsenz")]
+        [Tooltip("Zeigt die Geduldsbar, sobald Jess unruhig wird. Ohne Zuweisung wird sie automatisch gefunden.")]
+        public KillerPatrol killer;
 
         [Header("Interaktions-Highlight")]
         public bool highlightInteractions = true;
@@ -96,6 +103,7 @@ namespace FamiliarDread
         void Start()
         {
             body = GetComponent<CharacterController>();
+            if (!killer) killer = FindAnyObjectByType<KillerPatrol>();
             HasFlashlight = false;
             uvUnlocked = false;
             uvMode = false;
@@ -661,6 +669,40 @@ namespace FamiliarDread
                 smallStyle.fontSize = 18;
                 if (sharpText && sharpText.IsReady) sharpText.Draw("light", rect, lightHint, smallStyle);
                 else GUI.Label(rect, lightHint, smallStyle);
+            }
+            DrawPatienceBar();
+        }
+
+        // Dezente Geduldsbar links oben: erscheint erst, wenn Jess unruhig wird.
+        void DrawPatienceBar()
+        {
+            if (!killer || !killer.enabled || killer.istAggressiv || !killer.ZeigeGeduld)
+                return;
+
+            float wert = Mathf.Clamp01(killer.Geduld);
+            Rect track = new Rect(24, 24, 260, 10);
+            Color fuellfarbe = Color.Lerp(new Color(.9f, .16f, .12f, .95f), new Color(.82f, .72f, .48f, .85f), wert);
+            Rect fuellung = new Rect(track.x + 1, track.y + 1, (track.width - 2) * wert, track.height - 2);
+            var style = new GUIStyle(GUI.skin.label) { font = hintFont, fontSize = 15 };
+            style.normal.textColor = fuellfarbe;
+
+            if (sharpText && sharpText.IsReady)
+            {
+                sharpText.DrawPanel("patience-bg", track, new Color(.04f, .04f, .05f, .7f));
+                if (fuellung.width > .5f) sharpText.DrawPanel("patience-fill", fuellung, fuellfarbe);
+                sharpText.Draw("patience-label", new Rect(track.x, track.y - 22, track.width, 22), "Jess' Geduld", style);
+            }
+            else
+            {
+                GUI.color = new Color(.04f, .04f, .05f, .7f);
+                GUI.DrawTexture(track, Texture2D.whiteTexture);
+                if (fuellung.width > .5f)
+                {
+                    GUI.color = fuellfarbe;
+                    GUI.DrawTexture(fuellung, Texture2D.whiteTexture);
+                }
+                GUI.color = Color.white;
+                GUI.Label(new Rect(track.x, track.y - 22, track.width, 22), "Jess' Geduld", style);
             }
         }
     }
