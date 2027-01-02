@@ -20,6 +20,8 @@ namespace FamiliarDread
         [Header("Optionaler eigener Notiztext")]
         [Tooltip("Leer lassen, um den zentralen Passwort-Hinweis zu verwenden.")]
         [TextArea(4, 12)] public string noteTextOverride;
+        [Tooltip("Diese Notiz gibt den Hinweis auf die Kassette im Dachboden.")]
+        public bool revealsTapeLocation;
 
         public string DocumentText
         {
@@ -89,6 +91,7 @@ namespace FamiliarDread
                     if (string.IsNullOrWhiteSpace(noteTextOverride))
                         story.MarkNoteRead();
                     story.ui.OpenDocument(this);
+                    if (revealsTapeLocation) story.MarkTapeHintRead();
                     return true;
                 case Kind.Photo:
                     story.MarkPhotoRead();

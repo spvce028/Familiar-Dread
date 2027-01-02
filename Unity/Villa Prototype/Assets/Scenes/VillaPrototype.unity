@@ -37256,6 +37256,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -42315,6 +42316,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: 
   lid: {fileID: 798699173}
   tapeObject: {fileID: 0}
@@ -50081,6 +50083,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 1715361935}
   highlightStrength: 0.8
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: 
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -52217,6 +52220,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 715350184}
   tapeObject: {fileID: 356714263}
@@ -86721,6 +86725,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -92204,6 +92209,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -114312,6 +114318,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: 
   lid: {fileID: 1702345605}
   tapeObject: {fileID: 0}
@@ -124837,6 +124844,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: 
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -136459,6 +136467,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -158871,6 +158880,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.5
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -164826,6 +164836,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.85
   noteTextOverride: "Ich habe eine Kassette f\xFCr dich aufgenommen und auf dem Dachboden hinterlassen.\n\nLG\nFreddy"
+  revealsTapeLocation: 1
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -175216,6 +175227,7 @@ GameObject:
   - component: {fileID: 1715361935}
   - component: {fileID: 1715361937}
   - component: {fileID: 1715361938}
+  - component: {fileID: 1715361939}
   m_Layer: 6
   m_Name: Player_Kind
   m_TagString: Player
@@ -175340,6 +175352,29 @@ MonoBehaviour:
     displayName: "Haust\xFCrschl\xFCssel"
     description: "\xD6ffnet die Haust\xFCr."
     icon: {fileID: 21300000, guid: 98d95da613ea8d0429edce6bdac2f76f, type: 3}
+--- !u!114 &1715361939
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1715361933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 259943be1cec90d4a8cba0d6dd53b37e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FamiliarDread.VillaItemGlint
+  maxDistance: 5
+  itemSize: 0.115
+  containerSize: 0.095
+  itemOpacity: 0.95
+  containerOpacity: 0.75
+  tint: {r: 1, g: 0.94, b: 0.8, a: 1}
+  intervalMin: 1
+  intervalMax: 3
+  pulseDuration: 0.55
+  spotsPerItem: 4
+  requireTapeHintForContainer: 1
 --- !u!1 &1718622294
 GameObject:
   m_ObjectHideFlags: 0
@@ -202412,6 +202447,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 1715361935}
   highlightStrength: 0.8
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: 
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -202644,6 +202680,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 1715361935}
   highlightStrength: 0.8
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: 
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -216294,6 +216331,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 0}
   tapeObject: {fileID: 0}
@@ -221747,6 +221785,7 @@ MonoBehaviour:
   flashlightOwner: {fileID: 0}
   highlightStrength: 0.3
   noteTextOverride: 
+  revealsTapeLocation: 0
   emptyCrateText: "Nur alte Gegenst\xE4nde. Keine Kassette."
   lid: {fileID: 0}
   tapeObject: {fileID: 0}

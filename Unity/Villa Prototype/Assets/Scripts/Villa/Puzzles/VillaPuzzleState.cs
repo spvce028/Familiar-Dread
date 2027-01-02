@@ -47,11 +47,13 @@ namespace FamiliarDread
         public bool PhotoRead { get; private set; }
         public bool PcUnlocked { get; private set; }
         public bool MailRead { get; private set; }
+        public bool TapeHintRead { get; private set; }
         public bool TapeCollected { get; private set; }
         public bool TapePlayed { get; private set; }
 
         public void MarkNoteRead() { NoteRead = true; }
         public void MarkPhotoRead() { PhotoRead = true; }
+        public void MarkTapeHintRead() { TapeHintRead = true; }
 
         /// <summary>Groß-/Kleinschreibung, Leerzeichen und Umlautschreibweisen sollen kein Tastaturrätsel sein.</summary>
         public bool TryUnlock(string input)
